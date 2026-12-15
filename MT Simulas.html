@@ -1,1 +1,427 @@
 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Nilai Talenta ASN v2 - Kab. Ciamis</title>
+<style>
+  :root{
+    --biru:#0b4f9c; --biru2:#1e6fd9; --emas:#f2b705; --abu:#f4f6fa;
+    --merah:#d93025; --hijau:#188038; --kuning:#b06000;
+  }
+  *{box-sizing:border-box;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+  body{margin:0;background:linear-gradient(135deg,#eaf2fb,#f7f9fc);color:#1a1a1a}
+  header{background:linear-gradient(90deg,var(--biru),var(--biru2));color:#fff;padding:18px 24px;
+    box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9}
+  .wrap{max-width:1250px;margin:20px auto;padding:0 16px;display:grid;
+    grid-template-columns:1.2fr .8fr;gap:18px}
+  @media(max-width:950px){.wrap{grid-template-columns:1fr}}
+  .card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 4px 18px rgba(11,79,156,.08);
+    border:1px solid #e3ebf5;margin-bottom:18px}
+  .card h2{margin:0 0 12px;font-size:16px;color:var(--biru);
+    border-left:5px solid var(--emas);padding-left:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 8px;border-bottom:1px solid #e8eef7;text-align:left;vertical-align:middle}
+  th{background:var(--abu);color:#234;font-weight:600;font-size:12px}
+  td.num,th.num{text-align:right}
+  input[type=number],select{width:100%;padding:6px 8px;border:1px solid #cfd9e6;border-radius:8px;
+    font-size:13px;background:#fff}
+  input[type=number]:focus,select:focus{outline:2px solid #9cc2f5;border-color:var(--biru2)}
+  .bobot{color:#667;font-size:11px}
+  .btn{background:var(--biru);color:#fff;border:none;padding:10px 16px;border-radius:10px;
+    font-weight:600;cursor:pointer;font-size:14px}
+  .btn:hover{background:var(--biru2)}
+  .btn-sec{background:#eef3fa;color:var(--biru);border:1px solid #c9dcf5}
+  .btn-sec:hover{background:#e2ecfa}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .hasil-besar{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+  .kotak{flex:1;min-width:120px;background:var(--abu);border-radius:12px;padding:12px;text-align:center;
+    border:1px solid #e0e8f3}
+  .kotak .lbl{font-size:11px;color:#667;text-transform:uppercase;letter-spacing:.5px}
+  .kotak .val{font-size:22px;font-weight:800;color:var(--biru);margin-top:4px}
+  .kurang-list{list-style:none;padding:0;margin:0}
+  .kurang-list li{background:#fff7f6;border-left:4px solid var(--merah);padding:9px 12px;
+    border-radius:8px;margin-bottom:8px;font-size:13px}
+  .kurang-list li.warn{background:#fffbf0;border-left-color:var(--kuning)}
+  .kurang-list li.ok{background:#e6f4ea;border-left-color:var(--hijau)}
+  .kurang-list li b{color:#222}
+  .kurang-list li small{display:block;color:#556;margin-top:3px;line-height:1.4}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{padding:8px 14px;border-radius:8px;background:#eef3fa;cursor:pointer;font-size:13px;font-weight:600;
+    color:var(--biru)}
+  .tab.active{background:var(--biru);color:#fff}
+  .hide{display:none}
+  .note{font-size:12px;color:#556;background:#f2f7ff;border-radius:8px;padding:10px;margin-top:10px;line-height:1.5}
+  .sub{font-size:11px;color:#778;margin-top:2px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulasi Nilai Talenta ASN v2 &amp; Analisis Kekurangan Dokumen</h1>
+  <p>Kabupaten Ciamis — Mengacu pada Rumus Excel &amp; Tabel Konversi Juklak Tim Kerja Pemutakhiran Data Profil Talenta</p>
+</header>
+
+<div class="wrap">
+  <!-- KIRI: INPUT -->
+  <div>
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" onclick="switchMode('rinci',this)">Mode Rinci (per indikator)</div>
+        <div class="tab" onclick="switchMode('akhir',this)">Mode Nilai Akhir Saja</div>
+      </div>
+
+      <!-- MODE RINCI -->
+      <div id="mode-rinci">
+        <h2>Sumbu Y — Kinerja</h2>
+        <table>
+          <thead><tr><th>Komponen</th><th>Indikator</th><th class="num">Bobot</th><th>Nilai</th><th class="num">Terbobot</th></tr></thead>
+          <tbody id="tbody-kinerja"></tbody>
+        </table>
+
+        <h2 style="margin-top:18px">Sumbu X — Potensial</h2>
+        <table>
+          <thead><tr><th>Komponen</th><th>Indikator</th><th class="num">Bobot</th><th>Nilai</th><th class="num">Terbobot</th></tr></thead>
+          <tbody id="tbody-potensi"></tbody>
+        </table>
+
+        <div class="note">
+          <b>Catatan konversi:</b><br>
+          • <b>Penilaian Potensi</b>: isi skor 0–40 (8 aspek × 0–5), otomatis dikonversi ke 0–100.<br>
+          • <b>Pengembangan Kompetensi</b>: nilai = rata-rata dari (tabel sertifikat pelatihan + tabel sertifikasi/penjenjangan).<br>
+          • <b>Pengalaman Jabatan</b>: nilai = rata-rata dari (lama jabatan + keragaman riwayat + penugasan nondefinitif).<br>
+          • <b>Penilaian Kompetensi</b>: isi skor hasil penilaian 0–100.
+        </div>
+
+        <div class="row">
+          <button class="btn" onclick="hitung()">Hitung Nilai Talenta</button>
+          <button class="btn btn-sec" onclick="isiContoh()">Isi Contoh</button>
+          <button class="btn btn-sec" onclick="resetForm()">Reset</button>
+        </div>
+      </div>
+
+      <!-- MODE NILAI AKHIR -->
+      <div id="mode-akhir" class="hide">
+        <h2>Mode "Hanya Tahu Nilai Talenta"</h2>
+        <p style="font-size:13px;color:#445">
+          Masukkan nilai talenta akhir. Aplikasi menampilkan rentang kemungkinan Sumbu X dan Y,
+          lalu memberi indikasi komponen yang perlu dicek dokumennya.
+        </p>
+        <table>
+          <tbody>
+            <tr><td style="width:55%">Nilai Talenta Akhir (0–100)</td>
+                <td><input type="number" id="nilaiAkhir" min="0" max="100" step="0.01" placeholder="contoh: 61.75"></td></tr>
+          </tbody>
+        </table>
+        <div class="row">
+          <button class="btn" onclick="hitungModeAkhir()">Analisis</button>
+          <button class="btn btn-sec" onclick="document.getElementById('nilaiAkhir').value=61.75;hitungModeAkhir()">Contoh 61.75</button>
+        </div>
+        <div class="note">
+          <b>Penting:</b> Satu nilai akhir tidak bisa menunjuk dokumen spesifik yang kurang.
+          Mode ini hanya memberi estimasi sumbu/komponen lemah. Untuk kepastian dokumen,
+          gunakan Mode Rinci dan verifikasi bukti di SIASN/MyASN.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KANAN: HASIL -->
+  <div>
+    <div class="card">
+      <h2>Hasil Perhitungan</h2>
+      <div id="hasil-kosong" style="font-size:13px;color:#667">
+        Isi nilai di sebelah kiri lalu klik <b>Hitung</b>.
+      </div>
+      <div id="hasil-isi" class="hide">
+        <div class="hasil-besar">
+          <div class="kotak"><div class="lbl">Sumbu Y (Kinerja)</div><div class="val" id="vY">–</div></div>
+          <div class="kotak"><div class="lbl">Sumbu X (Potensial)</div><div class="val" id="vX">–</div></div>
+          <div class="kotak" style="background:#fff8e1;border-color:#f2b705"><div class="lbl">Nilai Talenta</div><div class="val" id="vT" style="color:#b06000">–</div></div>
+        </div>
+        <div class="sub">Rumus: <code>Talenta = 50% × Sumbu X + 50% × Sumbu Y</code></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Analisis Kekurangan Dokumen</h2>
+      <div id="analisis-kosong" style="font-size:13px;color:#667">Belum ada analisis.</div>
+      <ul class="kurang-list" id="daftar-kurang"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Referensi Tabel Konversi Juklak</h2>
+      <details>
+        <summary style="cursor:pointer;font-size:13px;color:var(--biru);font-weight:600">Lihat semua tabel</summary>
+        <div style="font-size:12px;margin-top:8px;line-height:1.6">
+          <b>Predikat Kinerja / Umpan Balik 360:</b> Sangat Baik 100; Baik 80; Butuh Perbaikan 60; Kurang 40; Sangat Kurang 20.<br>
+          <b>Lingkup Penghargaan:</b> Internasional 100; Nasional 75; Lintas Instansi 50; Instansi 25; Tidak ada 0.<br>
+          <b>Kedudukan Tim Kerja:</b> Ketua lintas 100; Ketua internal 75; Anggota lintas 50; Anggota internal 25; Tidak ada 0.<br>
+          <b>Sertifikat Pelatihan:</b> ≥8 = 100; 6–8 = 75; 4–6 = 50; 1–3 = 25; 0 = 0.<br>
+          <b>Sertifikasi/Penjenjangan:</b> ≥3 = 100; 1–2 = 50; 0 = 0.<br>
+          <b>Lama Jabatan:</b> ≥5 th = 100; 3–4 th = 80; &lt;2 th = 60.<br>
+          <b>Keragaman Riwayat:</b> Lintas instansi 100; Lintas unit 80; 1 unit 60.<br>
+          <b>Nondefinitif:</b> Pj Kepala Daerah 100; Plt lebih tinggi 80; Plt setara 60; Plh lebih tinggi 40; Plh setara 20; Tidak ada 0.<br>
+          <b>Pendidikan:</b> S3 100; S2 90; S1/D4 80; D3 70; SLTA 60.<br>
+          <b>Kesesuaian Ilmu:</b> Sesuai rumpun 100; Tidak 50.<br>
+          <b>Penilaian Potensi:</b> 8 aspek × 0–5 = 0–40 (konversi ke 0–100).
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================== OPSI TABEL ================== */
+const OPSI = {
+  predikat: [[100,'Sangat Baik (100)'],[80,'Baik (80)'],[60,'Butuh Perbaikan (60)'],[40,'Kurang (40)'],[20,'Sangat Kurang (20)']],
+  penghargaan: [[100,'Internasional (100)'],[75,'Nasional (75)'],[50,'Lintas Instansi (50)'],[25,'Instansi (25)'],[0,'Tidak ada (0)']],
+  timkerja: [[100,'Ketua lintas instansi (100)'],[75,'Ketua internal instansi (75)'],[50,'Anggota lintas instansi (50)'],[25,'Anggota internal instansi (25)'],[0,'Tidak ada (0)']],
+  pendidikan: [[100,'S3 / Doktor (100)'],[90,'S2 / Magister (90)'],[80,'S1 / D-IV (80)'],[70,'D-III (70)'],[60,'SLTA (60)']],
+  kesesuaian: [[100,'Sesuai rumpun jabatan (100)'],[50,'Tidak sesuai (50)']],
+  sertPelatihan: [[100,'≥ 8 sertifikat (100)'],[75,'6–8 sertifikat (75)'],[50,'4–6 sertifikat (50)'],[25,'1–3 sertifikat (25)'],[0,'0 sertifikat (0)']],
+  sertKeahlian: [[100,'≥ 3 sertifikasi/penjenjangan (100)'],[50,'1–2 (50)'],[0,'0 (0)']],
+  lamaJabatan: [[100,'≥ 5 tahun (100)'],[80,'3–4 tahun (80)'],[60,'< 2 tahun (60)']],
+  keragaman: [[100,'Lintas instansi (100)'],[80,'Lintas unit kerja (80)'],[60,'Hanya 1 unit kerja (60)']],
+  nondefinitif: [[100,'Pj Kepala Daerah (100)'],[80,'Plt jenjang lebih tinggi (80)'],[60,'Plt setara (60)'],[40,'Plh jenjang lebih tinggi (40)'],[20,'Plh setara (20)'],[0,'Tidak ada (0)']]
+};
+
+/* ================== DEFINISI INDIKATOR ================== */
+const KINERJA = [
+  {kode:'K1', komponen:'Kinerja Utama', nama:'Penilaian Kinerja', bobot:0.60, tipe:'predikat',
+   dok:'Predikat e-Kinerja (Sangat Baik/Baik/Butuh Perbaikan/Kurang/Sangat Kurang)'},
+  {kode:'K2', komponen:'Kinerja Penguat', nama:'Penghargaan', bobot:0.15, tipe:'penghargaan',
+   dok:'Piagam/sertifikat penghargaan 5 tahun terakhir'},
+  {kode:'K3', komponen:'Kinerja Penguat', nama:'Penugasan dalam Tim Kerja', bobot:0.15, tipe:'timkerja',
+   dok:'SK penugasan tim kerja 2 tahun terakhir'},
+  {kode:'K4', komponen:'Kinerja Penguat', nama:'Umpan Balik Kinerja 360', bobot:0.10, tipe:'predikat',
+   dok:'Hasil penilaian umpan balik 360 derajat'}
+];
+
+const POTENSI = [
+  {kode:'P1', komponen:'Kompetensi', nama:'Penilaian Kompetensi', bobot:0.20, tipe:'skor100',
+   dok:'Hasil penilaian kompetensi (manajerial/sosial kultural/teknis) 0–100'},
+  {kode:'P2', komponen:'Kompetensi', nama:'Pengembangan Kompetensi', bobot:0.10, tipe:'diklat',
+   dok:'Sertifikat pelatihan 3 th terakhir + sertifikasi/penjenjangan (nilai = rata-rata 2 tabel)'},
+  {kode:'P3', komponen:'Kompetensi', nama:'Pengalaman Jabatan', bobot:0.10, tipe:'pengalaman',
+   dok:'SK jabatan, riwayat jabatan, SK Plt/Plh/Pj (nilai = rata-rata 3 tabel)'},
+  {kode:'P4', komponen:'Potensi', nama:'Penilaian Potensi', bobot:0.25, tipe:'potensi',
+   dok:'Hasil penilaian potensi 8 aspek (skor 0–40, dikonversi ke 0–100)'},
+  {kode:'P5', komponen:'Kualifikasi', nama:'Tingkat Pendidikan Formal', bobot:0.10, tipe:'pendidikan',
+   dok:'Ijazah pendidikan terakhir'},
+  {kode:'P6', komponen:'Kualifikasi', nama:'Kesesuaian Bidang Ilmu', bobot:0.10, tipe:'kesesuaian',
+   dok:'Ijazah vs rumpun jabatan target'},
+  {kode:'P7', komponen:'Integritas & Moralitas', nama:'Verifikasi Rekam Jejak Disiplin', bobot:0.15, tipe:'skor100',
+   dok:'Verifikasi rekam jejak disiplin 0–100'}
+];
+
+/* ================== RENDER ================== */
+function opsiSelect(list, id){
+  return `<select id="${id}">${list.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`;
+}
+
+function renderTabel(idTbody, list){
+  const tb = document.getElementById(idTbody);
+  tb.innerHTML = list.map(it=>{
+    let inputHTML;
+    if(it.tipe==='skor100'){
+      inputHTML = `<input type="number" min="0" max="100" step="1" id="in-${it.kode}" placeholder="0-100">`;
+    } else if(it.tipe==='potensi'){
+      inputHTML = `<input type="number" min="0" max="40" step="1" id="in-${it.kode}" placeholder="0-40">`;
+    } else if(it.tipe==='diklat'){
+      inputHTML = `<div class="grid2">
+        <div><div class="sub">Sertifikat Pelatihan</div>${opsiSelect(OPSI.sertPelatihan,'in-'+it.kode+'-a')}</div>
+        <div><div class="sub">Sertifikasi/Penjenjangan</div>${opsiSelect(OPSI.sertKeahlian,'in-'+it.kode+'-b')}</div>
+      </div>`;
+    } else if(it.tipe==='pengalaman'){
+      inputHTML = `<div class="grid2">
+        <div><div class="sub">Lama Jabatan</div>${opsiSelect(OPSI.lamaJabatan,'in-'+it.kode+'-a')}</div>
+        <div><div class="sub">Keragaman Riwayat</div>${opsiSelect(OPSI.keragaman,'in-'+it.kode+'-b')}</div>
+        <div style="grid-column:1/-1"><div class="sub">Penugasan Nondefinitif</div>${opsiSelect(OPSI.nondefinitif,'in-'+it.kode+'-c')}</div>
+      </div>`;
+    } else {
+      inputHTML = opsiSelect(OPSI[it.tipe], 'in-'+it.kode);
+    }
+    return `<tr>
+      <td style="font-size:12px;color:#556">${it.komponen}</td>
+      <td>${it.nama}<div class="bobot">${it.dok}</div></td>
+      <td class="num">${(it.bobot*100).toFixed(0)}%</td>
+      <td>${inputHTML}</td>
+      <td class="num" id="tw-${it.kode}">0</td>
+    </tr>`;
+  }).join('');
+}
+renderTabel('tbody-kinerja', KINERJA);
+renderTabel('tbody-potensi', POTENSI);
+
+/* ================== MODE TAB ================== */
+function switchMode(mode, el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('mode-rinci').classList.toggle('hide', mode!=='rinci');
+  document.getElementById('mode-akhir').classList.toggle('hide', mode!=='akhir');
+}
+
+/* ================== AMBIL NILAI ================== */
+function val(id){ const el=document.getElementById(id); return el?parseFloat(el.value):NaN; }
+
+function ambilNilai(it){
+  if(it.tipe==='skor100'){
+    const v = val('in-'+it.kode); return isNaN(v)?null:Math.max(0,Math.min(100,v));
+  }
+  if(it.tipe==='potensi'){
+    const v = val('in-'+it.kode); if(isNaN(v)) return null;
+    return Math.max(0,Math.min(100,(v/40)*100));
+  }
+  if(it.tipe==='diklat'){
+    const a = val('in-'+it.kode+'-a'), b = val('in-'+it.kode+'-b');
+    if(isNaN(a)||isNaN(b)) return null;
+    return (a+b)/2;
+  }
+  if(it.tipe==='pengalaman'){
+    const a=val('in-'+it.kode+'-a'), b=val('in-'+it.kode+'-b'), c=val('in-'+it.kode+'-c');
+    if(isNaN(a)||isNaN(b)||isNaN(c)) return null;
+    return (a+b+c)/3;
+  }
+  // select tunggal
+  const v = val('in-'+it.kode);
+  return isNaN(v)?null:v;
+}
+
+/* ================== HITUNG ================== */
+function hitung(){
+  let totalY=0, totalX=0, detail=[];
+  KINERJA.forEach(it=>{
+    const n=ambilNilai(it); const tw=n===null?0:n*it.bobot; totalY+=tw;
+    document.getElementById('tw-'+it.kode).textContent=tw.toFixed(2);
+    detail.push({...it,nilai:n,terbobot:tw,sumbu:'Y'});
+  });
+  POTENSI.forEach(it=>{
+    const n=ambilNilai(it); const tw=n===null?0:n*it.bobot; totalX+=tw;
+    document.getElementById('tw-'+it.kode).textContent=tw.toFixed(2);
+    detail.push({...it,nilai:n,terbobot:tw,sumbu:'X'});
+  });
+  const nilaiTalenta = 0.5*totalX + 0.5*totalY;
+
+  document.getElementById('hasil-kosong').classList.add('hide');
+  document.getElementById('hasil-isi').classList.remove('hide');
+  document.getElementById('vY').textContent=totalY.toFixed(2);
+  document.getElementById('vX').textContent=totalX.toFixed(2);
+  document.getElementById('vT').textContent=nilaiTalenta.toFixed(2);
+
+  analisisKekurangan(detail,totalX,totalY,nilaiTalenta);
+}
+
+/* ================== ANALISIS ================== */
+function analisisKekurangan(detail,totalX,totalY,nilaiTalenta){
+  const ul=document.getElementById('daftar-kurang'); ul.innerHTML='';
+  document.getElementById('analisis-kosong').classList.add('hide');
+  const list=[];
+
+  // kosong
+  detail.forEach(d=>{
+    if(d.nilai===null){
+      list.push({level:'bad',judul:`${d.nama} — belum diisi`,
+        ket:`Dokumen/bukti: ${d.dok}. Lengkapi input & verifikasi di SIASN/MyASN.`});
+    }
+  });
+
+  // rendah
+  detail.forEach(d=>{
+    if(d.nilai===null) return;
+    if(d.nilai < 50){
+      list.push({level:'bad',judul:`${d.nama}: nilai ${d.nilai.toFixed(0)} (rendah)`,
+        ket:`Kontribusi hanya ${d.terbobot.toFixed(2)} dari bobot ${(d.bobot*100).toFixed(0)}%. Cek dokumen: ${d.dok}.`});
+    } else if(d.nilai < 75){
+      list.push({level:'warn',judul:`${d.nama}: nilai ${d.nilai.toFixed(0)} (perlu ditingkatkan)`,
+        ket:`Dokumen/bukti: ${d.dok}.`});
+    }
+  });
+
+  // fokus prioritas Juklak 3.2
+  ['K2','K3','P2','P3'].forEach(kode=>{
+    const d=detail.find(x=>x.kode===kode);
+    if(d && d.nilai!==null && d.nilai<75){
+      list.push({level:'warn',judul:`Fokus Prioritas Juklak 3.2: ${d.nama}`,
+        ket:`Indikator prioritas verifikasi. Nilai ${d.nilai.toFixed(0)} — pastikan dokumen ${d.dok} sudah diunggah & valid.`});
+    }
+  });
+
+  // sumbu lemah
+  if(totalY<70) list.push({level:'warn',judul:`Sumbu Y (Kinerja) rendah: ${totalY.toFixed(2)}`,
+    ket:'Perbaiki terutama Penilaian Kinerja (e-Kinerja) dan dokumen Kinerja Penguat.'});
+  if(totalX<70) list.push({level:'warn',judul:`Sumbu X (Potensial) rendah: ${totalX.toFixed(2)}`,
+    ket:'Perbaiki dokumen Kompetensi (diklat, pengalaman jabatan) dan Penilaian Potensi.'});
+
+  // kategori akhir
+  if(nilaiTalenta<60) list.push({level:'bad',judul:`Nilai Talenta ${nilaiTalenta.toFixed(2)} — kategori rendah`,
+    ket:'Perlu perbaikan menyeluruh pada dokumen Sumbu X dan Y.'});
+  else if(nilaiTalenta<75) list.push({level:'warn',judul:`Nilai Talenta ${nilaiTalenta.toFixed(2)} — kategori sedang`,
+    ket:'Masih ada ruang peningkatan; fokus pada indikator bernilai < 75.'});
+  else list.push({level:'ok',judul:`Nilai Talenta ${nilaiTalenta.toFixed(2)} — kategori baik`,
+    ket:'Pertahankan kelengkapan dokumen.'});
+
+  if(list.length===0){
+    ul.innerHTML='<li class="ok"><b>Semua indikator terisi dan bernilai baik.</b><small>Tidak ada kekurangan dokumen yang terdeteksi.</small></li>';
+    return;
+  }
+  ul.innerHTML=list.map(x=>`<li class="${x.level}"><b>${x.judul}</b><small>${x.ket}</small></li>`).join('');
+}
+
+/* ================== MODE NILAI AKHIR ================== */
+function hitungModeAkhir(){
+  const v=parseFloat(document.getElementById('nilaiAkhir').value);
+  if(isNaN(v)||v<0||v>100){ alert('Masukkan nilai 0–100'); return; }
+  const sum=2*v;
+  const xMin=Math.max(0,sum-100), xMax=Math.min(100,sum);
+  const yMin=Math.max(0,sum-100), yMax=Math.min(100,sum);
+
+  document.getElementById('hasil-kosong').classList.add('hide');
+  document.getElementById('hasil-isi').classList.remove('hide');
+  document.getElementById('vT').textContent=v.toFixed(2);
+  document.getElementById('vX').textContent=`${xMin.toFixed(0)}–${xMax.toFixed(0)}`;
+  document.getElementById('vY').textContent=`${yMin.toFixed(0)}–${yMax.toFixed(0)}`;
+
+  document.getElementById('analisis-kosong').classList.add('hide');
+  const ul=document.getElementById('daftar-kurang'); const list=[];
+  list.push({level:'warn',judul:`Nilai Talenta ${v.toFixed(2)} → Sumbu X + Sumbu Y = ${sum.toFixed(2)}`,
+    ket:`Kemungkinan Sumbu X: ${xMin.toFixed(0)}–${xMax.toFixed(0)} ; Sumbu Y: ${yMin.toFixed(0)}–${yMax.toFixed(0)}.`});
+  if(v<60) list.push({level:'bad',judul:'Kategori rendah',
+    ket:'Cek menyeluruh: e-Kinerja, penghargaan, SK tim kerja, sertifikat diklat, SK jabatan, ijazah, penilaian potensi, rekam jejak disiplin.'});
+  else if(v<75) list.push({level:'warn',judul:'Kategori sedang',
+    ket:'Prioritaskan 4 indikator fokus Juklak 3.2: Penghargaan, Penugasan Tim Kerja, Pengembangan Kompetensi, Pengalaman Jabatan.'});
+  else list.push({level:'ok',judul:'Kategori baik',ket:'Tetap verifikasi dokumen pendukung di SIASN/MyASN.'});
+  list.push({level:'warn',judul:'Keterbatasan mode ini',
+    ket:'Nilai akhir saja tidak dapat menunjuk dokumen spesifik. Gunakan Mode Rinci + verifikasi bukti di SIASN/MyASN.'});
+  ul.innerHTML=list.map(x=>`<li class="${x.level}"><b>${x.judul}</b><small>${x.ket}</small></li>`).join('');
+}
+
+/* ================== CONTOH & RESET ================== */
+function isiContoh(){
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=v; };
+  // Kinerja
+  set('in-K1',80); set('in-K2',25); set('in-K3',25); set('in-K4',80);
+  // Potensi
+  set('in-P1',60);
+  set('in-P2-a',25); set('in-P2-b',50);   // rata-rata 37.5
+  set('in-P3-a',80); set('in-P3-b',60); set('in-P3-c',20); // rata-rata 53.33
+  set('in-P4',20); // 0-40 -> 50
+  set('in-P5',80); set('in-P6',50); set('in-P7',80);
+  hitung();
+}
+function resetForm(){
+  document.querySelectorAll('input[type=number]').forEach(i=>i.value='');
+  document.querySelectorAll('select').forEach(s=>s.selectedIndex=0);
+  document.querySelectorAll('[id^=tw-]').forEach(t=>t.textContent='0');
+  document.getElementById('hasil-isi').classList.add('hide');
+  document.getElementById('hasil-kosong').classList.remove('hide');
+  document.getElementById('daftar-kurang').innerHTML='';
+  document.getElementById('analisis-kosong').classList.remove('hide');
+}
+</script>
+</body>
+</html>
